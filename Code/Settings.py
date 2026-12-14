@@ -63,13 +63,17 @@ SW = 1920
 SH = 1080
 GAME_NAME = "joe"
 frames_in_grass_animation = 320
+
+#BULLET VARIABLES========================================BULLET VARIABLES
 bullet_range = 800
 bullet_damage = 10
 bullet_spread = 50
-reload_time = 0.1
+num_bullets_per_shot = 5
+reload_time = 0.01
 current_level_enemys = 30
 level = 1
-
+#PLAYER VARIABLES========================================PLAYER VARIABLES
+player_speed = 20
 player_scale = 100
 player_max_health = 500
 player_xp = 0
@@ -81,25 +85,26 @@ xp_pickup_distance = 50
 xp_float_distance = 700
 level = 1
 xp_per_level = 100*level
-
+xp_text_size = 100
+text_y = 0
+#ENEMY VARIABLES========================================ENEMY VARIABLES
 max_enemys = 10
 Speedster_chance = 25
 Tank_chance = 25
 normal_chance = 50
 enemy_health_multiplier = 0.1*level
 enemy_damage_multiplier = 0.1*level
-
-
-
 enemy_chances = [Speedster_chance,Tank_chance,normal_chance]
 enemy_type = ["Speedster","Tank","Normal"]
+#ENEMY TYPES========================================ENEMY TYPES
 #health, speed, damage, size, color,
 Speedster = (200*enemy_health_multiplier,400,20*enemy_damage_multiplier,100,ORANGE)
 normal = (400*enemy_health_multiplier,200,35*enemy_damage_multiplier,140,PURPLE)
 Tank = (600*enemy_health_multiplier,50,50*enemy_damage_multiplier,300,RED)
 
-gun_rotation = -23
-flip_gun_h = 1
+#GUN DRAWING CONSTANTS
+GUN_ROTATION = -23
+FLIP_GUN_H = 1
 
 
 def level_up():

@@ -100,6 +100,7 @@ class Enemy(Sprite):
         for bullet in bullets:
             if check_collision_circle_rec(Vector2(bullet.px,bullet.py),30,self.collider):
                 bullet.alive = False
+                text.append(Text(f"{bullet.damage}",50,enemy.px-50+random.randrange(-100,100),enemy.py+random.randrange(-100,100),enemy.color[0],enemy.color[1],enemy.color[2],custom_font,10,1000,1))
                 self.health -= bullet.damage
     def die(self):
         if self.health <= 0:
@@ -238,12 +239,12 @@ current_grass_background_frame = 0
 
 def shoot():
     if is_mouse_button_down(rl.MOUSE_BUTTON_LEFT):
-        
-        bullets.append(Bullet(bean,player.px+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).x*70,
-                              player.py+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).y*70,
-                              bean.width,bean.height,40,40,random.randrange(0,361),Color(255,255,255,255),500*dt,bullet_damage,mp_rotation,random.randrange(1,40)))
-        player.px -= vector2_normalize(mp_rotation).x*5
-        player.py -= vector2_normalize(mp_rotation).y*5
+        for i in range(num_bullets_per_shot):
+            bullets.append(Bullet(bean,player.px+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).x*70,
+                                player.py+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).y*70,
+                                bean.width,bean.height,40,40,random.randrange(0,361),Color(255,255,255,255),500*dt,bullet_damage,mp_rotation,random.randrange(1,40)))
+            player.px -= vector2_normalize(mp_rotation).x*5
+            player.py -= vector2_normalize(mp_rotation).y*5
         return True
 def draw_map(map,scale):
     for sets in map:
@@ -326,10 +327,11 @@ shooting = load_sound((join("Textures","ShootSound.wav")))
 dealing_damage = load_sound((join("Textures","KillEnemySound.wav")))
 take_damage = load_sound((join("Textures","TakeDamage.wav")))
 set_master_volume(2)
-set_sound_volume(take_damage,0.2)
+set_sound_volume(take_damage,0.05)
 set_sound_volume(hit,0.2)
 set_sound_pitch(hit,1.5)
 dt = get_frame_time()
+
 #============================INIT WINOW ---------===============================
 #================================================================================
 set_target_fps(60)
@@ -344,14 +346,14 @@ def cos_wave(amplitude,height,speed):
 amplitude = 20
 starting_height = 100
 #TEXTURES_LOADED ============================================================
-player = Player(turtle_idle[0],0,0,turtle_idle[0].width,turtle_idle[0].height,player_scale,player_scale,0,WHITE,10*dt,player_max_health)
+player = Player(turtle_idle[0],0,0,turtle_idle[0].width,turtle_idle[0].height,player_scale,player_scale,0,WHITE,player_speed*dt,player_max_health)
 camera = Camera2D(Vector2(SW/2,SH/2),Vector2(player.px,player.py),0,camera_zoom)
 crosshair = Sprite(crosshair_texture,get_mouse_position().x,get_mouse_position().y,crosshair_texture.width,crosshair_texture.height,100,100,0,WHITE)
-gun_sprite = Sprite(gun,player.px,player.py,gun.width,gun.height*flip_gun_h,150,60,gun_rotation,WHITE)
+gun_sprite = Sprite(gun,player.px,player.py,gun.width,gun.height*FLIP_GUN_H,150,60,GUN_ROTATION,WHITE)
 reload_timer = Cooldown(reload_time)
 enemys = []
-for i in range(max_enemys):
-    enemys.append(Enemy(turtle_idle[0],random.randrange(-2000,2000),random.randrange(-2000,2000),turtle_idle[0].width,turtle_idle[0].height,normal[3],normal[3],0,normal[4],normal[0],normal[2],"Normal",normal[1],normal[3]))
+# for i in range(max_enemys):
+#     enemys.append(Enemy(turtle_idle[0],random.randrange(-2000,2000),random.randrange(-2000,2000),turtle_idle[0].width,turtle_idle[0].height,normal[3],normal[3],0,normal[4],normal[0],normal[2],"Normal",normal[1],normal[3]))
 
 
 # background = Rectangle(-2000,-2000,4000,4000)
@@ -410,7 +412,8 @@ while not window_should_close():
         xp.Fly(Vector2(player.px,player.py))
         xp.Update()
         if xp.check_player():
-            set_sound_pitch(xp_pickup,random.uniform(0.6,1.4))
+            set_sound_pitch(xp_pickup,random.uniform(4,6))
+            set_sound_pan(xp_pickup,1.5)
             play_sound(xp_pickup)
             pulses.append(Pulse(xp.px,xp.py,1,50,30,1,GREEN,500*dt))
             xp_orbs.remove(xp)
@@ -490,8 +493,20 @@ while not window_should_close():
     crosshair.Draw()
     crosshair.Update()
     end_mode_2d()
-    # draw_rectangle_gradient_ex(Rectangle(17,17,player.health,125),BLACK,PURPLE,ORANGE,WHITE)
-    draw_text(f"{player_xp} Xp/ {xp_per_level}",0,0,100,GREEN)
+    #================================================================================================================================================================
+    #================================================================================================================================================================
+    #========================GUI=====================================================================================================================================
+
+
+    draw_text_ex(custom_font,f"{player_xp} Xp/ {xp_per_level}",Vector2(-20,text_y-10),xp_text_size+xp_text_size/4,1,BLACK)
+    draw_text_ex(custom_font,f"{player_xp} Xp/ {xp_per_level}",Vector2(0,text_y),xp_text_size,10,YELLOW)
+    xp_text_size = sin_wave(50,100,0.5)
+    text_y = cos_wave(30,2,0.5)
+
+    #========================GUI=====================================================================================================================================
+    #================================================================================================================================================================
+    #================================================================================================================================================================
+
     if player_xp >= xp_per_level:
         level +=1
         enemy_health_multiplier = 0.05*level
