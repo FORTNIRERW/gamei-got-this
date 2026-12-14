@@ -1,4 +1,6 @@
 from Settings import *
+
+
 class Pulse:
     def __init__(self,px,py,initial_size,final_size,initial_thickness,final_thickness,color,speed):
         self.px = px
@@ -84,8 +86,6 @@ class Enemy(Sprite):
         self.wave_speed = random.uniform(0.05,0.3)
         self.collider = Rectangle(self.px,self.py,self.scale_x,self.scale_y)
     def move(self,final_position):
-        final_position.x += random.randrange(-200,200)
-        final_position.y += random.randrange(-200,200)
         final_position.x -= self.px
         final_position.y -=self.py
         final_position = vector2_normalize(final_position)
@@ -141,8 +141,8 @@ class Xp(Sprite):
             self.frame = 0
         self.PlayerPosition = PlayerPosition
         if self.distance <xp_float_distance:
-            self.px = lerp(self.px,self.PlayerPosition.x,7*dt)
-            self.py = lerp(self.py,self.PlayerPosition.y,7*dt)
+            self.px = lerp(self.px,self.PlayerPosition.x,orb_speed*dt)
+            self.py = lerp(self.py,self.PlayerPosition.y,orb_speed*dt)
     def check_player(self):
         global player_xp
         if self.distance < xp_pickup_distance:
@@ -234,6 +234,12 @@ class Text:
         if self.frame % self.slowness ==0:
             self.opacity -=5
             self.posy -= int(5)
+class GameMode(Enum):
+    Round = auto
+    Upgrades = auto
+    Menu = auto
+    Restart = auto
+Gamemode = GameMode.Round
 current_grass_background_frame = 0
 
 
@@ -242,9 +248,9 @@ def shoot():
         for i in range(num_bullets_per_shot):
             bullets.append(Bullet(bean,player.px+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).x*70,
                                 player.py+random.randrange(-bullet_spread,bullet_spread)+vector2_normalize(mp_rotation).y*70,
-                                bean.width,bean.height,40,40,random.randrange(0,361),Color(255,255,255,255),500*dt,bullet_damage,mp_rotation,random.randrange(1,40)))
-            player.px -= vector2_normalize(mp_rotation).x*5
-            player.py -= vector2_normalize(mp_rotation).y*5
+                                bean.width,bean.height,40,40,random.randrange(0,361),Color(255,255,255,255),bullet_speed*dt,bullet_damage,mp_rotation,random.randrange(1,40)))
+            player.px -= vector2_normalize(mp_rotation).x*bullet_recoil
+            player.py -= vector2_normalize(mp_rotation).y*bullet_recoil
         return True
 def draw_map(map,scale):
     for sets in map:
@@ -292,7 +298,6 @@ blade3 = load_texture((join("Textures","BladeGameJam3.png")))
 grassi = [Blade(random.randrange(-1000,1000),random.randrange(-1000,1000),blade1.width,blade1.height,random.randrange(-20,20),WHITE,random.choice([blade1,blade2,blade3]),1) for i in range(1000)] # lil comprehension
 for i in range(frames_in_grass_animation):
     grass = load_render_texture(1000,1000)
-    print(i)
     begin_texture_mode(grass)
     clear_background(BLANK)
     [blades.draw_grass() for blades in grassi]
@@ -307,7 +312,7 @@ for i in range(9):
     turtle_idle.append(load_texture((join("Textures",f"TurtleIdleAnimation{i+1}.png"))))
 for i in range(2):
     turtle_run.append(load_texture((join("Textures",f"TurtleRunningAnimation{i+1}.png"))))
-bean = load_texture((join("Textures","CoffeeBean.png")))
+bean = load_texture((join("Textures","Bullet.png")))
 gun = load_texture((join("Textures","MicroJamGunSprite.png")))
 coffee_cup = load_texture((join("Textures","CoffeeCup.png")))
 list_textures = [load_texture((join(paths))) for paths in path]
@@ -326,11 +331,15 @@ xp_pickup = load_sound((join("Textures","PickupOrb.wav")))
 shooting = load_sound((join("Textures","ShootSound.wav")))
 dealing_damage = load_sound((join("Textures","KillEnemySound.wav")))
 take_damage = load_sound((join("Textures","TakeDamage.wav")))
+song = load_music_stream((join("Textures","RogueLikeSong.wav")))
+set_music_volume(song,0.2)
 set_master_volume(2)
 set_sound_volume(take_damage,0.05)
 set_sound_volume(hit,0.2)
 set_sound_pitch(hit,1.5)
+play_music_stream(song)
 dt = get_frame_time()
+
 
 #============================INIT WINOW ---------===============================
 #================================================================================
@@ -358,6 +367,7 @@ enemys = []
 
 # background = Rectangle(-2000,-2000,4000,4000)
 while not window_should_close():
+    update_music_stream(song)
     current_grass_background_frame += 100*dt
     if math.floor(current_grass_background_frame) >= frames_in_grass_animation:
         current_grass_background_frame = 0
@@ -393,7 +403,6 @@ while not window_should_close():
     draw_texture_rec(grass_baked_animation[math.floor(current_grass_background_frame)].texture,Rectangle(0,0,2000,-2000),Vector2(-1000,-1050),WHITE)
     # draw_circle_lines(int(player.px),int(player.py),bullet_range,WHITE)
     #OUTOF BOUNDS===========================
-    print(player.px,player.py)
 
 
 
@@ -426,6 +435,7 @@ while not window_should_close():
         enemy.scale_x = sin_wave(10,enemy.size,enemy.wave_speed)
         enemy.take_damage()
         if enemy.die():
+            enemys_left -=1
             set_sound_pitch(dealing_damage,random.uniform(enemy.speed/150,enemy.speed/100))
             play_sound(dealing_damage)
             text.append(Text(random.choice(["Swabagoble","Okragon","Dablfart","Quziks","Muxiqu"]),50,enemy.px-50,enemy.py,enemy.color[0],enemy.color[1],enemy.color[2],custom_font,10,1000,1))
@@ -436,20 +446,23 @@ while not window_should_close():
                 xp_texture.width,xp_texture.height,xp_size,xp_size,random.randrange(0,361),WHITE,xp_per_orb,Vector2(player.px,player.py)))
             enemys.remove(enemy)
 
+    if Gamemode == GameMode.Round:
+        if len(enemys) < max_enemys and enemys_left >max_enemys-1:
+            #health, speed, damage, size, color,
+            current_type = random.choice(enemy_type)
+            if current_type == "Normal":
+                enemys.append(Enemy(turtle_idle[0],random.choice([-SW,SW]),random.choice([-SH,SH]),
+                                    turtle_idle[0].width,turtle_idle[0].height,normal[3],normal[3],0,normal[4],normal[0],normal[2],current_type,normal[1],normal[3]))
+            elif current_type == "Tank":
+                enemys.append(Enemy(turtle_idle[0],random.choice([-SW,SW]),random.choice([-SH,SH]),
+                                    turtle_idle[0].width,turtle_idle[0].height,Tank[3],Tank[3],0,Tank[4],Tank[0],Tank[2],current_type,Tank[1],Tank[3]))
+            elif current_type == "Speedster":
+                enemys.append(Enemy(turtle_idle[0],random.choice([-SW,SW]),random.choice([-SH,SH]),
+                                    turtle_idle[0].width,turtle_idle[0].height,Speedster[3],Speedster[3],0,Speedster[4],Speedster[0],Speedster[2],current_type,Speedster[1],Speedster[3]))
 
-    if len(enemys) < max_enemys:
-        #health, speed, damage, size, color,
-        current_type = random.choice(enemy_type)
-        if current_type == "Normal":
-            enemys.append(Enemy(turtle_idle[0],player.px+random.choice([-SW,SW]),player.py+random.choice([-SH,SH]),
-                                turtle_idle[0].width,turtle_idle[0].height,normal[3],normal[3],0,normal[4],normal[0],normal[2],current_type,normal[1],normal[3]))
-        elif current_type == "Tank":
-            enemys.append(Enemy(turtle_idle[0],player.px+random.choice([-SW,SW]),player.py+random.choice([-SH,SH]),
-                                turtle_idle[0].width,turtle_idle[0].height,Tank[3],Tank[3],0,Tank[4],Tank[0],Tank[2],current_type,Tank[1],Tank[3]))
-        elif current_type == "Speedster":
-            enemys.append(Enemy(turtle_idle[0],player.px+random.choice([-SW,SW]),player.py+random.choice([-SH,SH]),
-                                turtle_idle[0].width,turtle_idle[0].height,Speedster[3],Speedster[3],0,Speedster[4],Speedster[0],Speedster[2],current_type,Speedster[1],Speedster[3]))
-    player.speed = dt*300
+    
+    
+    player.speed = dt*player_speed
     player.move()
     gun_sprite.px = player.px
     gun_sprite.py = player.py+10
@@ -460,8 +473,8 @@ while not window_should_close():
         projectile.Update()
         projectile.Fly()
         projectile.rotate(50)
-        projectile.scale_x = sin_wave(10,100,projectile.wave_speed)
-        projectile.scale_y = sin_wave(10,100,projectile.wave_speed)
+        projectile.scale_x = sin_wave(10,bullet_size,projectile.wave_speed)
+        projectile.scale_y = sin_wave(10,bullet_size,projectile.wave_speed)
         if projectile.Remove_bullet() or projectile.Remove_offscreen():
             if projectile.Remove_bullet(): 
                 camera.zoom = random.uniform(0.7,0.8)
@@ -498,16 +511,22 @@ while not window_should_close():
     #========================GUI=====================================================================================================================================
 
 
-    draw_text_ex(custom_font,f"{player_xp} Xp/ {xp_per_level}",Vector2(-20,text_y-10),xp_text_size+xp_text_size/4,1,BLACK)
-    draw_text_ex(custom_font,f"{player_xp} Xp/ {xp_per_level}",Vector2(0,text_y),xp_text_size,10,YELLOW)
-    xp_text_size = sin_wave(50,100,0.5)
+    draw_text_ex(custom_font,f"${player_xp}",Vector2(-20,text_y-10),xp_text_size+xp_text_size/4,1,BLACK)
+    draw_text_ex(custom_font,f"${player_xp}",Vector2(0,text_y),xp_text_size,10,YELLOW)
+    draw_text_ex(custom_font,f"{enemys_left} Enemys",Vector2(-20,text_y+100),xp_text_size+xp_text_size/4,1,BLACK)
+    draw_text_ex(custom_font,f"{enemys_left} Enemys",Vector2(0,text_y+110),xp_text_size,10,YELLOW)
+    draw_text_ex(custom_font,f"{player.health} Health",Vector2(-20,text_y+200),xp_text_size+xp_text_size/4,1,BLACK)
+    draw_text_ex(custom_font,f"{player.health} Health",Vector2(0,text_y+210),xp_text_size,10,PURPLE)
+    xp_text_size = sin_wave(20,50,0.5)
     text_y = cos_wave(30,2,0.5)
 
     #========================GUI=====================================================================================================================================
     #================================================================================================================================================================
     #================================================================================================================================================================
 
-    if player_xp >= xp_per_level:
+    if enemys_left <= 0:
+        enemys_per_round +=5
+        max_enemys +=3
         level +=1
         enemy_health_multiplier = 0.05*level
         enemy_damage_multiplier = 0.05*level
@@ -515,5 +534,6 @@ while not window_should_close():
         Speedster = (200*enemy_health_multiplier,400,20*enemy_damage_multiplier,100,ORANGE)
         normal = (400*enemy_health_multiplier,200,35*enemy_damage_multiplier,140,PURPLE)
         Tank = (600*enemy_health_multiplier,50,50*enemy_damage_multiplier,300,RED)
-        player_xp = 0
+        Gamemode = GameMode.Upgrades
+    # enemys_left = enemys_per_round
     end_drawing()

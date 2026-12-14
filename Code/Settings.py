@@ -3,6 +3,7 @@ from pyray import *
 from os.path import join
 import random
 import math
+from enum import Enum,auto
 Background = [(0, 0, '1'), (10, 0, '1'), (20, 0, '9'), (30, 0, '9'), (40, 0, '9'), (50, 0, '9'), (60, 0, '9'), (70, 0, '1'), (80, 0, '1'), (90, 0, '9'), (100, 0, '9'), (110, 0, '9'), (120, 0, '9'), (130, 0, '9'), (140, 0, '1'), (150, 0, '1'), (160, 0, '9'), (170, 0, '9'), (180, 0, '9'), (190, 0, '9'), (200, 0, '9'), (210, 0, '1'), (220, 0, '9'), (0, 10, '9'), (10, 10, '9'), (20, 10, '9'), (30, 10, '2'), (40, 10, '2'), (50, 10, '9'), (60, 10, '9'), (70, 10, '1'), (80, 10, '1'), (90, 10, '9'), (100, 10, '9'), 
 (110, 10, '9'), (120, 10, '9'), (130, 10, '2'), (140, 10, '1'), (150, 10, '1'), (160, 10, '9'), (170, 10, '9'), (180, 10, '1'), (190, 10, '9'), (200, 10, '1'), (210, 10, '1'), (220, 10, '1'), (0, 20, '9'), (10, 20, '1'), (20, 20, '1'), (30, 20, '2'), (40, 20, '2'), (50, 20, '9'), (60, 20, '9'), (70, 20, '9'), (80, 20, '9'), (90, 20, '9'), (100, 20, '9'), (110, 20, '9'), (120, 20, '9'), (130, 20, '2'), (140, 20, '2'), (150, 20, '9'), (160, 20, '9'), (170, 20, '9'), (180, 20, '2'), (190, 20, '9'), 
 (200, 20, '9'), (210, 20, '1'), (220, 20, '1'), (0, 30, '9'), (10, 30, '9'), (20, 30, '9'), (30, 30, '9'), (40, 30, '9'), (50, 30, '9'), (60, 30, '1'), (70, 30, '1'), (80, 30, '9'), (90, 30, '2'), (100, 30, '9'), (110, 30, '2'), (120, 30, '2'), (130, 30, '9'), (140, 30, '9'), (150, 30, '9'), (160, 30, '9'), (170, 30, '1'), (180, 30, '1'), (190, 30, '9'), (200, 30, '9'), (210, 30, '9'), (220, 30, '1'), (0, 40, '9'), (10, 40, '2'), (20, 40, '2'), (30, 40, '9'), (40, 40, '9'), (50, 40, '9'), (60, 40, '1'),
@@ -67,15 +68,19 @@ frames_in_grass_animation = 320
 #BULLET VARIABLES========================================BULLET VARIABLES
 bullet_range = 800
 bullet_damage = 10
-bullet_spread = 50
-num_bullets_per_shot = 5
-reload_time = 0.01
+bullet_spread = 10
+num_bullets_per_shot = 1
+reload_time = 0.1
 current_level_enemys = 30
+bullet_speed = 1000
 level = 1
+bullet_size = 40
+bullet_recoil = 2
+
 #PLAYER VARIABLES========================================PLAYER VARIABLES
-player_speed = 20
+player_speed = 500
 player_scale = 100
-player_max_health = 500
+player_max_health = 50
 player_xp = 0
 xp_multiplier = 1
 xp_spread = 100
@@ -86,9 +91,12 @@ xp_float_distance = 700
 level = 1
 xp_per_level = 100*level
 xp_text_size = 100
+orb_speed = 3
 text_y = 0
 #ENEMY VARIABLES========================================ENEMY VARIABLES
 max_enemys = 10
+enemys_per_round = 30
+enemys_left = enemys_per_round
 Speedster_chance = 25
 Tank_chance = 25
 normal_chance = 50
@@ -98,9 +106,9 @@ enemy_chances = [Speedster_chance,Tank_chance,normal_chance]
 enemy_type = ["Speedster","Tank","Normal"]
 #ENEMY TYPES========================================ENEMY TYPES
 #health, speed, damage, size, color,
-Speedster = (200*enemy_health_multiplier,400,20*enemy_damage_multiplier,100,ORANGE)
-normal = (400*enemy_health_multiplier,200,35*enemy_damage_multiplier,140,PURPLE)
-Tank = (600*enemy_health_multiplier,50,50*enemy_damage_multiplier,300,RED)
+Speedster = (200*enemy_health_multiplier,400,int(20*enemy_damage_multiplier),100,ORANGE)
+normal = (400*enemy_health_multiplier,200,int(35*enemy_damage_multiplier),140,PURPLE)
+Tank = (600*enemy_health_multiplier,50,int(50*enemy_damage_multiplier),300,RED)
 
 #GUN DRAWING CONSTANTS
 GUN_ROTATION = -23
