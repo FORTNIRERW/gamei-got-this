@@ -1,10 +1,15 @@
 from Settings import *
 
 
-class static_object():
 
 
 
+class Wall:
+    def __init__(self,px,py,width,height):
+        self.px = px
+        self.py = py
+        self.width = width
+        self.height = height
 
 
 

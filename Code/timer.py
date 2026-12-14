@@ -10,17 +10,16 @@ class Timer:
         self.time -= 1*dt
         if self.time <= 0:
             self.__setattr__("time",self.origin)
-            return True
-    def Start_Timer(self):
-        """Starts a timer"""
-        
+            return True    
 dt = 0.1
 timer:Timer = Timer(2)
 init_window(720,720,"Timer")
+set_target_fps(60)
 while not window_should_close():
     dt = get_frame_time()
     begin_drawing()
-    timer.Start_Timer()
+    timer.Start_Timer_Repeat()
+    print(timer.time)
 
     clear_background(RAYWHITE)
     end_drawing()
